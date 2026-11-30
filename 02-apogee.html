@@ -58,8 +58,8 @@
     width:min(780px,86vw);pointer-events:none;opacity:0;transition:opacity .7s ease,transform .7s ease}
   .caption.on{opacity:1;transform:translate(-50%,-50%)}
   .caption .idx{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--accent);margin-bottom:18px}
-  .caption h2{font-weight:500;font-size:clamp(26px,4.4vw,54px);line-height:1.28;letter-spacing:-.02em}
-  .caption p{margin-top:16px;font-size:12px;line-height:1.9;letter-spacing:.06em;color:var(--dim)}
+  .caption h2{text-shadow:0 2px 30px rgba(0,0,0,.55);font-weight:500;font-size:clamp(26px,4.4vw,54px);line-height:1.28;letter-spacing:-.02em}
+  .caption p{margin-top:16px;font-size:12px;line-height:1.9;letter-spacing:.06em;color:rgba(255,255,255,.72);text-shadow:0 1px 18px rgba(0,0,0,.7)}
 
   .hero{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;transition:opacity .8s ease}
   .hero .in{text-align:center;transform:translateY(-2vh)}
@@ -193,32 +193,93 @@
 
   var gl=null, prog=null, uni={}, startT=performance.now();
   var vsSrc="attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
-  var fsSrc=[
-    "precision highp float;",
-    "uniform vec2 uRes;uniform float uT;uniform float uP;",
-    "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
-    "float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);",
-    "float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));",
-    "return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}",
-    "float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*noise(p);p*=2.03;a*=.5;}return s;}",
-    "void main(){",
-    "vec2 uv=gl_FragCoord.xy/uRes;",
-    "vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;",
-    "float d=uP;",
-    "vec3 horizon=mix(vec3(.95,.45,.18),vec3(.22,.12,.16),smoothstep(0.,.35,d));",
-    "vec3 zenith=mix(vec3(.10,.25,.50),vec3(.005,.008,.02),smoothstep(0.,.55,d));",
-    "vec3 col=mix(horizon,zenith,pow(1.-uv.y,1.1));",
-    "col=mix(col,vec3(.004,.006,.014),smoothstep(.35,1.,d)*(1.-uv.y)*.85);",
-    "float sun=exp(-pow((uv.y-0.06)*7.,2.))*(1.-smoothstep(.0,.45,d));",
-    "col+=vec3(1.,.55,.22)*sun*.55;",
-    "float cl=fbm(vec2(p.x*2.2+uT*.02,p.y*2.6-uT*.01));",
-    "col+=vec3(.55,.45,.42)*smoothstep(.62,.95,cl)*(1.-smoothstep(0.,.30,d))*(1.-uv.y)*.35;",
-    "vec2 gp=floor((p+vec2(0.,uT*.004))*vec2(230.,150.));",
-    "float sp=hash(gp);",
-    "col+=vec3(.85,.9,1.)*step(.998,sp)*smoothstep(.15,.85,d);",
-    "col*=1.-.5*length(p*vec2(.9,1.05));",
-    "gl_FragColor=vec4(col,1.);}"
-  ].join("");
+  var fsSrc=`
+precision highp float;
+uniform vec2 uRes;
+uniform float uT;
+uniform float uP;
+uniform vec2 uMouse;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453123); }
+float vnoise(vec2 p){
+  vec2 i=floor(p), f=fract(p);
+  f=f*f*(3.0-2.0*f);
+  float a=hash(i), b=hash(i+vec2(1.0,0.0)), c=hash(i+vec2(0.0,1.0)), d=hash(i+vec2(1.0,1.0));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+float fbm(vec2 p){
+  float s=0.0, a=0.55;
+  for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.05+vec2(3.1,7.7); a*=0.5; }
+  return s;
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-0.5*uRes)/uRes.y;
+  float d=clamp(uP,0.0,1.0);
+  float time=uT;
+  vec3 sunDir=normalize(vec3(-0.42,0.10,-1.0));
+
+  float camY=1.0+d*9.5;
+  float pitch=0.03-0.06*d;
+  vec3 ro=vec3(uMouse.x*0.5, camY, uMouse.y*0.25);
+  vec3 rd=normalize(vec3(uv.x*0.95, uv.y, -1.45));
+  float cp=cos(pitch), sp=sin(pitch);
+  rd=vec3(rd.x, rd.y*cp-rd.z*sp, rd.y*sp+rd.z*cp);
+
+  // 空
+  float hh=clamp(rd.y*0.5+0.5,0.0,1.0);
+  vec3 zen=mix(vec3(0.03,0.14,0.42), vec3(0.003,0.005,0.012), smoothstep(0.0,0.45,d));
+  vec3 hor=mix(vec3(1.00,0.56,0.32), vec3(0.04,0.07,0.14), smoothstep(0.0,0.32,d));
+  vec3 col=mix(hor,zen,pow(hh,2.3));
+
+  float sd=max(dot(rd,sunDir),0.0);
+  col+=vec3(1.0,0.68,0.42)*pow(sd,2600.0)*2.6*(1.0-d*0.45);
+  col+=vec3(1.0,0.52,0.26)*pow(sd,120.0)*0.07*(1.0-d*0.65);
+  col+=vec3(0.55,0.38,0.32)*exp(-abs(rd.y)*10.0)*0.16*(1.0-d);
+
+  // 雲海
+  if(rd.y<-0.001){
+    float t=(0.0-ro.y)/rd.y;
+    if(t>0.0&&t<380.0){
+      vec3 p=ro+rd*t;
+      vec2 q=p.xz*0.055;
+      float n=fbm(q+vec2(time*0.008,time*0.005));
+      float n2=fbm(q*2.6-vec2(time*0.014,0.0));
+      float dens=clamp(n*0.8+n2*0.4,0.0,1.0);
+      float shape=smoothstep(0.50,0.86,dens);
+      if(shape>0.002){
+        float e=0.035;
+        float dx=fbm(q+vec2(e,0.0)+vec2(time*0.008,time*0.005));
+        float dy=fbm(q+vec2(0.0,e)+vec2(time*0.008,time*0.005));
+        vec3 nrm=normalize(vec3((n-dx)/e*0.55, 0.55, (n-dy)/e*0.55));
+        vec3 lg=normalize(vec3(sunDir.x,0.45,sunDir.z));
+        float lit=clamp(dot(nrm,lg)*0.5+0.5,0.0,1.0);
+        lit=pow(lit,1.4);
+        vec3 cloudCol=mix(vec3(0.09,0.10,0.15),vec3(1.0,0.86,0.72),lit);
+        float rim=pow(max(dot(rd,sunDir),0.0),12.0)*shape;
+        cloudCol+=vec3(1.0,0.72,0.45)*rim*0.6;
+        float fog=1.0-exp(-t*0.010);
+        col=mix(col,cloudCol,shape*(1.0-fog*0.55));
+        col+=vec3(1.0,0.75,0.5)*rim*0.25;
+      }
+    }
+  }
+
+  // 星
+  vec3 cell=floor(rd*120.0);
+  float hs=hash(cell.xy+cell.z*37.0);
+  float tw=0.55+0.45*sin(time*1.6+hs*24.0);
+  float st=step(0.9958,hs)*smoothstep(0.12,0.62,d);
+  col+=vec3(0.82,0.90,1.0)*st*tw*0.9;
+
+  // 大気の減衰
+  col*=mix(1.0,0.92, smoothstep(0.6,1.0,d));
+  float vig=1.0-0.58*length(uv*vec2(0.82,1.05));
+  col*=vig;
+  float g=hash(gl_FragCoord.xy+fract(time)*83.0);
+  col+=(g-0.5)*0.030;
+  gl_FragColor=vec4(col,1.0);
+}
+`;
 
   function compile(type,src){
     var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
@@ -240,16 +301,18 @@
     uni.res=gl.getUniformLocation(prog,"uRes");
     uni.t=gl.getUniformLocation(prog,"uT");
     uni.p=gl.getUniformLocation(prog,"uP");
+    uni.mouse=gl.getUniformLocation(prog,"uMouse");
     return true;
   }
   function resize(){
-    var dpr=Math.min(devicePixelRatio||1,2);
+    var dpr=Math.min(devicePixelRatio||1,1.5);
     var w=Math.floor(innerWidth*dpr), h=Math.floor(innerHeight*dpr);
     if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
     if(gl) gl.viewport(0,0,w,h);
   }
 
-  var target=0, cur=0;
+  var target=0, cur=0, mouseX=0, mouseY=0;
+  addEventListener("pointermove",function(e){ mouseX=(e.clientX/innerWidth-0.5)*2; mouseY=(0.5-e.clientY/innerHeight)*2; },{passive:true});
   function progress(){
     var max=document.documentElement.scrollHeight-innerHeight;
     return max>0? Math.min(1,Math.max(0,scrollY/max)) : 0;
@@ -296,6 +359,7 @@
       gl.uniform2f(uni.res,canvas.width,canvas.height);
       gl.uniform1f(uni.t,reduce?0:(now-startT)/1000);
       gl.uniform1f(uni.p,cur);
+      gl.uniform2f(uni.mouse,mouseX,mouseY);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }
     requestAnimationFrame(frame);
