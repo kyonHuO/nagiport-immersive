@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>STRATA — Subsurface Architecture</title>
+<meta name="description" content="STRATA 地下設計。スクロールで0mから2,000mまで降りる、架空の地下建築スタジオサイト。" />
+<meta name="theme-color" content="#0d0906" />
+<style>
+  :root{
+    --ink:#f7efe4;
+    --dim:rgba(247,239,228,.55);
+    --line:rgba(247,239,228,.17);
+    --accent:#ff8a4c;
+    --bg:#0d0906;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:"Helvetica Neue",Inter,system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{color-scheme:dark}
+  ::-webkit-scrollbar{width:8px}
+  ::-webkit-scrollbar-track{background:#000}
+  ::-webkit-scrollbar-thumb{background:#242424;border-radius:4px}
+  html,body{background:var(--bg);color:var(--ink)}
+  body{font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .scroll{height:700vh}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;
+    background:linear-gradient(180deg,#1d1712 0%,#2a160c 45%,#0a0604 100%)}
+  .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+  .vig{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 42%,transparent 35%,rgba(0,0,0,.68) 100%)}
+
+  .ui{position:fixed;z-index:3;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .brand{top:26px;left:28px;display:flex;gap:12px;align-items:baseline}
+  .brand b{color:var(--ink);font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.28em}
+  .brand span{opacity:.6;font-size:9.5px}
+  .tools{top:26px;right:28px;display:flex;gap:18px;align-items:center}
+  .tools button{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;padding:6px 0;text-transform:inherit}
+  .tools button[aria-pressed="true"]{color:var(--accent)}
+  .tools button:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+
+  .depth{left:28px;bottom:34px;display:flex;align-items:flex-end;gap:14px}
+  #depthNum{font-family:var(--sans);font-size:clamp(44px,7vw,86px);line-height:.85;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+  #depthNum i{font-style:normal;font-size:.28em;letter-spacing:.05em;margin-left:.25em;color:var(--dim)}
+  .zone{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}
+  .zone b{color:var(--ink);font-weight:400;letter-spacing:.18em}
+  .zone span{font-size:9.5px;opacity:.55}
+
+  .ruler{right:26px;top:50%;transform:translateY(-50%);height:min(52vh,420px);width:74px}
+  .ruler .rail{position:absolute;right:24px;top:0;bottom:0;width:1px;background:var(--line)}
+  .ruler .tick{position:absolute;right:24px;width:9px;height:1px;background:var(--line)}
+  .ruler .lab{position:absolute;right:40px;transform:translateY(-50%);font-size:9px;letter-spacing:.12em;color:var(--dim);white-space:nowrap}
+  .ruler .mark{position:absolute;right:19px;width:11px;height:11px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 2px var(--accent),0 0 18px rgba(255,138,76,.55);transform:translate(0,-50%)}
+
+  .caption{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);z-index:3;text-align:center;
+    width:min(780px,86vw);pointer-events:none;opacity:0;transition:opacity .7s ease,transform .7s ease}
+  .caption.on{opacity:1;transform:translate(-50%,-50%)}
+  .caption .idx{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--accent);margin-bottom:18px}
+  .caption h2{font-weight:500;font-size:clamp(26px,4.4vw,54px);line-height:1.28;letter-spacing:-.02em}
+  .caption p{margin-top:16px;font-size:12px;line-height:1.9;letter-spacing:.06em;color:var(--dim)}
+
+  .hero{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;transition:opacity .8s ease}
+  .hero .in{text-align:center;transform:translateY(-2vh)}
+  .hero h1{font-weight:600;font-size:clamp(38px,8.6vw,120px);letter-spacing:-.045em;line-height:.95}
+  .hero h1 sup{font-size:.18em;vertical-align:super;letter-spacing:0;margin-left:.2em;color:var(--accent);font-weight:400}
+  .hero .sub{margin-top:22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.34em;color:var(--dim)}
+  .hero .hint{position:absolute;bottom:9vh;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9.5px;letter-spacing:.28em;color:var(--dim)}
+  .hero .hint::after{content:"";display:block;width:1px;height:34px;margin:12px auto 0;background:linear-gradient(var(--accent),transparent)}
+  .hero.gone{opacity:0}
+
+  .bar{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:min(300px,42vw);z-index:3;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--dim)}
+  .bar .t{flex:1;height:1px;background:var(--line);position:relative}
+  .bar .t i{position:absolute;left:0;top:0;height:1px;width:0;background:var(--ink)}
+
+  .loader{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-items:center;transition:opacity .8s ease}
+  .loader.done{opacity:0;pointer-events:none}
+  .loader .in{text-align:center}
+  .loader .word{height:1.1em;overflow:hidden;font-size:13px;letter-spacing:.4em;font-family:var(--mono);color:var(--dim)}
+  .loader .word span{display:block;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+  .loader .pct{margin-top:34px;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--ink)}
+  .loader .ln{margin:16px auto 0;width:180px;height:1px;background:var(--line);position:relative}
+  .loader .ln i{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent)}
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  @media (max-width:640px){
+    .brand{top:18px;left:18px;gap:8px}
+    .brand span{display:none}
+    .tools{top:18px;right:18px;gap:14px}
+    .depth{left:18px;bottom:26px;gap:10px}
+    .ruler{right:8px;height:38vh;width:56px}
+    .ruler .lab{display:none}
+    .caption{width:88vw}
+    .caption p{font-size:11px}
+    .bar{bottom:92px;width:64vw}
+    .depth,.alt{bottom:20px}
+    ::-webkit-scrollbar{width:0;height:0}
+    .hero .hint{bottom:7vh}
+  }
+  @media (prefers-reduced-motion:reduce){ .caption,.hero,.loader{transition:none} }
+</style>
+</head>
+<body>
+<div class="scroll" aria-hidden="true"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="vig" aria-hidden="true"></div>
+
+<header class="ui brand"><b>STRATA</b><span>Subsurface Architecture</span></header>
+<div class="ui tools">
+  <button id="sound" aria-pressed="false">Sound off</button>
+  <span style="opacity:.45">0 — 2,000 m</span>
+</div>
+
+<div class="ui depth">
+  <div id="depthNum">0<i>m</i></div>
+  <div class="zone"><b id="zoneName">表土</b><span id="zoneEn">TOPSOIL</span></div>
+</div>
+
+<div class="ui ruler" id="ruler" aria-hidden="true"><div class="rail"></div><div class="mark" id="mark"></div></div>
+
+<div class="hero" id="hero">
+  <div class="in">
+    <h1>下に、<br>街をつくる。<sup>®</sup></h1>
+    <div class="sub">STRATA — SUBSURFACE ARCHITECTURE</div>
+  </div>
+    <div class="hint">SCROLL TO DESCEND</div>
+</div>
+
+<div class="caption" id="cap">
+  <div class="idx" id="capIdx">01 / 03</div>
+  <h2 id="capTitle"></h2>
+  <p id="capBody"></p>
+</div>
+
+<div class="bar" aria-hidden="true"><span id="barPct">000</span><div class="t"><i id="barFill"></i></div><span>2,000</span></div>
+
+<div class="loader" id="loader">
+  <div class="in">
+    <div class="word"><span id="greet">Hello</span></div>
+    <div class="pct" id="pct">000</div>
+    <div class="ln"><i id="lnFill"></i></div>
+  </div>
+</div>
+
+<div class="sr">
+  <h2>STRATA 地下設計</h2>
+  <p>0mから2,000mまでスクロールで降りる、架空の地下建築スタジオサイト。表土・砂岩・花崗岩・基盤を通過し、深さに応じて地層と光が変わります。</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var MAX = 2000;
+  var STOPS = [
+    {m:0,   jp:"表土",   en:"TOPSOIL"},
+    {m:200, jp:"砂岩",   en:"SANDSTONE"},
+    {m:800, jp:"花崗岩", en:"GRANITE"},
+    {m:1800,jp:"基盤",   en:"BEDROCK"}
+  ];
+  var CAPS = [
+    {from:0.06,to:0.43, title:"土の、<br>記憶。", body:"120m。掘った跡が、そのまま生活の層になる。"},
+    {from:0.43,to:0.72, title:"岩盤に、<br>部屋を。", body:"900m。音が消え、温度が一定になる。"},
+    {from:0.72,to:1.01, title:"ここが、<br>いちばん静かだ。", body:"1,800m。基盤。都市のいちばん下の床。"}
+  ];
+
+  var canvas=document.getElementById("gl");
+  var depthNum=document.getElementById("depthNum");
+  var zoneName=document.getElementById("zoneName");
+  var zoneEn=document.getElementById("zoneEn");
+  var mark=document.getElementById("mark");
+  var hero=document.getElementById("hero");
+  var cap=document.getElementById("cap");
+  var capIdx=document.getElementById("capIdx");
+  var capTitle=document.getElementById("capTitle");
+  var capBody=document.getElementById("capBody");
+  var barPct=document.getElementById("barPct");
+  var barFill=document.getElementById("barFill");
+  var loader=document.getElementById("loader");
+  var pct=document.getElementById("pct");
+  var lnFill=document.getElementById("lnFill");
+  var greet=document.getElementById("greet");
+
+  var ruler=document.getElementById("ruler");
+  STOPS.forEach(function(s){
+    var t=document.createElement("div"); t.className="tick"; t.style.top=(s.m/MAX*100)+"%"; ruler.appendChild(t);
+    var l=document.createElement("div"); l.className="lab"; l.style.top=(s.m/MAX*100)+"%"; l.textContent=s.m.toLocaleString()+"m"; ruler.appendChild(l);
+  });
+
+  var gl=null, prog=null, uni={}, startT=performance.now();
+  var vsSrc="attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  var fsSrc=[
+    "precision highp float;",
+    "uniform vec2 uRes;uniform float uT;uniform float uP;",
+    "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+    "float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);",
+    "float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));",
+    "return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}",
+    "float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p*=2.05;a*=.5;}return s;}",
+    "void main(){",
+    "vec2 uv=gl_FragCoord.xy/uRes;",
+    "vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;",
+    "float d=uP;",
+    "vec3 top=vec3(.13,.10,.08), mid=vec3(.30,.16,.09), low=vec3(.42,.20,.09);",
+    "vec3 col=mix(top,mid,smoothstep(0.,.55,uv.y));",
+    "col=mix(col,low,smoothstep(.55,1.,uv.y)*.9);",
+    "float band=sin((uv.y*26.0)+fbm(vec2(p.x*1.6,uT*.05))*3.2);",
+    "float b=smoothstep(.72,1.,band);",
+    "col+=vec3(.22,.10,.03)*b*.5;",
+    "float core=exp(-pow((uv.y-0.02)*4.5,2.))*smoothstep(.35,1.,d);",
+    "col+=vec3(1.,.42,.14)*core*.7;",
+    "float dust=fbm(vec2(p.x*3.0+uT*.03,p.y*3.0));",
+    "col+=vec3(.18,.10,.05)*smoothstep(.55,.95,dust)*.5;",
+    "col*=mix(1.,.55,smoothstep(0.,.9,d));",
+    "col*=1.-.62*length(p*vec2(.85,1.05));",
+    "gl_FragColor=vec4(col,1.);}"
+  ].join("");
+
+  function compile(type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  }
+  function initGL(){
+    try{ gl=canvas.getContext("webgl",{antialias:false,alpha:false,powerPreference:"high-performance"}); }catch(e){ gl=null; }
+    if(!gl) return false;
+    var vs=compile(gl.VERTEX_SHADER,vsSrc), fs=compile(gl.FRAGMENT_SHADER,fsSrc);
+    if(!vs||!fs) return false;
+    prog=gl.createProgram(); gl.attachShader(prog,vs); gl.attachShader(prog,fs); gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(prog,"a"); gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    uni.res=gl.getUniformLocation(prog,"uRes");
+    uni.t=gl.getUniformLocation(prog,"uT");
+    uni.p=gl.getUniformLocation(prog,"uP");
+    return true;
+  }
+  function resize(){
+    var dpr=Math.min(devicePixelRatio||1,2);
+    var w=Math.floor(innerWidth*dpr), h=Math.floor(innerHeight*dpr);
+    if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+    if(gl) gl.viewport(0,0,w,h);
+  }
+
+  var target=0, cur=0;
+  function progress(){
+    var max=document.documentElement.scrollHeight-innerHeight;
+    return max>0? Math.min(1,Math.max(0,scrollY/max)) : 0;
+  }
+  addEventListener("scroll",function(){ target=progress(); },{passive:true});
+  addEventListener("resize",function(){ resize(); target=progress(); });
+
+  var lastCap=-1;
+  function paint(p){
+    var m=Math.round(p*MAX);
+    depthNum.innerHTML=m.toLocaleString()+"<i>m</i>";
+    var z=STOPS[0];
+    for(var i=0;i<STOPS.length;i++){ if(m>=STOPS[i].m) z=STOPS[i]; }
+    zoneName.textContent=z.jp; zoneEn.textContent=z.en;
+    mark.style.top=(p*100)+"%";
+    barPct.textContent=m.toLocaleString();
+    barFill.style.width=(p*100)+"%";
+    hero.classList.toggle("gone",p>0.04);
+
+    var idx=-1;
+    for(var j=0;j<CAPS.length;j++){ if(p>=CAPS[j].from&&p<CAPS[j].to) idx=j; }
+    if(idx!==lastCap){
+      lastCap=idx;
+      if(idx<0){ cap.classList.remove("on"); }
+      else{
+        cap.classList.remove("on");
+        setTimeout(function(){
+          capIdx.textContent=String(idx+1).padStart(2,"0")+" / 03";
+          capTitle.innerHTML=CAPS[idx].title;
+          capBody.textContent=CAPS[idx].body;
+          cap.classList.add("on");
+        },140);
+      }
+    }
+  }
+
+  function frame(now){
+    var p=target;
+    cur += (p-cur)*(reduce?1:0.09);
+    if(Math.abs(p-cur)<0.0004) cur=p;
+    paint(cur);
+    if(gl){
+      resize();
+      gl.uniform2f(uni.res,canvas.width,canvas.height);
+      gl.uniform1f(uni.t,reduce?0:(now-startT)/1000);
+      gl.uniform1f(uni.p,cur);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  var words=["Hello","こんにちは","你好","Привет","Hola","Dia dhuit"];
+  var wi=0, pv=0;
+  var gTimer=setInterval(function(){
+    wi=(wi+1)%words.length;
+    greet.style.transform="translateY(-100%)";
+    setTimeout(function(){ greet.textContent=words[wi]; greet.style.transition="none"; greet.style.transform="translateY(0)"; },200);
+  },420);
+  var lTimer=setInterval(function(){
+    pv=Math.min(100,pv+Math.random()*9+4);
+    pct.textContent=String(Math.round(pv)).padStart(3,"0");
+    lnFill.style.width=pv+"%";
+    if(pv>=100){ clearInterval(lTimer); clearInterval(gTimer); setTimeout(function(){ loader.classList.add("done"); },320); }
+  },90);
+
+  var actx=null, soundOn=false, soundBtn=document.getElementById("sound");
+  soundBtn.addEventListener("click",function(){
+    try{
+      if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==="suspended") actx.resume();
+      soundOn=!soundOn;
+      if(soundOn){
+        var o=actx.createOscillator(), g=actx.createGain(), f=actx.createBiquadFilter();
+        o.type="triangle"; o.frequency.value=44;
+        f.type="lowpass"; f.frequency.value=140;
+        g.gain.value=0;
+        o.connect(f); f.connect(g); g.connect(actx.destination); o.start();
+        g.gain.linearRampToValueAtTime(0.05,actx.currentTime+1.2);
+        var lfo=actx.createOscillator(), lg=actx.createGain();
+        lfo.frequency.value=0.05; lg.gain.value=6; lfo.connect(lg); lg.connect(o.frequency); lfo.start();
+        soundBtn._g=g; soundBtn._o=o; soundBtn._l=lfo;
+      }else if(soundBtn._g){
+        soundBtn._g.gain.linearRampToValueAtTime(0,actx.currentTime+.5);
+        setTimeout(function(){ try{soundBtn._o.stop();soundBtn._l.stop();}catch(e){} },600);
+      }
+      soundBtn.textContent=soundOn?"Sound on":"Sound off";
+      soundBtn.setAttribute("aria-pressed",soundOn?"true":"false");
+    }catch(e){ soundBtn.textContent="Sound n/a"; }
+  });
+
+  if(!initGL()){ canvas.style.display="none"; }
+  resize(); target=progress(); cur=target;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
