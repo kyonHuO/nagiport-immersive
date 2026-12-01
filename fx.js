@@ -230,12 +230,12 @@
         lastZone = z;
       }
       if (ripple) {
-        ripple.r += dt * 900;
+        ripple.r += dt * 620;
         ripple.a -= dt * 0.75;
         if (ripple.a <= 0) ripple = null;
         else {
           g.save();
-          g.globalAlpha = Math.max(0, ripple.a) * 0.5;
+          g.globalAlpha = Math.max(0, ripple.a) * 0.18;
           g.strokeStyle = theme === "sky" ? "rgba(255,220,180,.8)" : theme === "deep" ? "rgba(160,240,255,.8)" : "rgba(255,180,110,.8)";
           g.lineWidth = 1.2;
           g.beginPath(); g.arc(ripple.x, ripple.y, ripple.r, 0, 6.2832); g.stroke();

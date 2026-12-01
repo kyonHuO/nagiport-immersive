@@ -210,75 +210,68 @@ float vnoise(vec2 p){
 }
 float fbm(vec2 p){
   float s=0.0, a=0.55;
-  for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.05+vec2(3.1,7.7); a*=0.5; }
+  for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.03+vec2(3.7,1.9); a*=0.5; }
   return s;
 }
 void main(){
   vec2 uv=(gl_FragCoord.xy-0.5*uRes)/uRes.y;
-  float d=clamp(uP,0.0,1.0);
+  float alt=clamp(uP,0.0,1.0);
   float time=uT;
-  vec3 sunDir=normalize(vec3(-0.42,0.10,-1.0));
 
-  float camY=1.0+d*9.5;
-  float pitch=0.03-0.06*d;
-  vec3 ro=vec3(uMouse.x*0.5, camY, uMouse.y*0.25);
-  vec3 rd=normalize(vec3(uv.x*0.95, uv.y, -1.45));
-  float cp=cos(pitch), sp=sin(pitch);
-  rd=vec3(rd.x, rd.y*cp-rd.z*sp, rd.y*sp+rd.z*cp);
+  // 高度で空が青から黒へ（10kmで濃紺、30km以上でほぼ黒）
+  vec3 lowSky=vec3(0.30,0.52,0.82);
+  vec3 midSky=vec3(0.06,0.16,0.40);
+  vec3 highSky=vec3(0.004,0.008,0.020);
+  vec3 sky=mix(lowSky,midSky,smoothstep(0.0,0.12,alt));
+  sky=mix(sky,highSky,smoothstep(0.10,0.42,alt));
 
-  // 空
-  float hh=clamp(rd.y*0.5+0.5,0.0,1.0);
-  vec3 zen=mix(vec3(0.03,0.14,0.42), vec3(0.003,0.005,0.012), smoothstep(0.0,0.45,d));
-  vec3 hor=mix(vec3(1.00,0.56,0.32), vec3(0.04,0.07,0.14), smoothstep(0.0,0.32,d));
-  vec3 col=mix(hor,zen,pow(hh,2.3));
+  // 地平線（高度で下がり、わずかに湾曲）
+  float hz=-0.06-0.18*alt-0.10*alt*uv.x*uv.x*2.0;
 
+  // 大気の薄い青い帯
+  float band=exp(-abs(uv.y-hz)*(14.0-8.0*alt));
+  sky+=vec3(0.20,0.48,0.95)*band*(1.0-0.55*alt)*0.85;
+
+  // 上方向の暗さ
+  sky*=1.0-0.45*smoothstep(0.0,0.7,uv.y)*smoothstep(0.0,0.3,alt);
+
+  // 太陽（小さい点＋弱い光暈）
+  vec3 sunDir=normalize(vec3(-0.62,0.16,-0.62));
+  vec3 rd=normalize(vec3(uv,1.5));
   float sd=max(dot(rd,sunDir),0.0);
-  col+=vec3(1.0,0.68,0.42)*pow(sd,2600.0)*2.6*(1.0-d*0.45);
-  col+=vec3(1.0,0.52,0.26)*pow(sd,120.0)*0.07*(1.0-d*0.65);
-  col+=vec3(0.55,0.38,0.32)*exp(-abs(rd.y)*10.0)*0.16*(1.0-d);
+  sky+=vec3(1.0,0.95,0.85)*pow(sd,2200.0)*6.0;
+  sky+=vec3(1.0,0.85,0.65)*pow(sd,120.0)*0.18;
 
-  // 雲海
-  if(rd.y<-0.001){
-    float t=(0.0-ro.y)/rd.y;
-    if(t>0.0&&t<380.0){
-      vec3 p=ro+rd*t;
-      vec2 q=p.xz*0.055;
-      float n=fbm(q+vec2(time*0.008,time*0.005));
-      float n2=fbm(q*2.6-vec2(time*0.014,0.0));
-      float dens=clamp(n*0.8+n2*0.4,0.0,1.0);
-      float shape=smoothstep(0.50,0.86,dens);
-      if(shape>0.002){
-        float e=0.035;
-        float dx=fbm(q+vec2(e,0.0)+vec2(time*0.008,time*0.005));
-        float dy=fbm(q+vec2(0.0,e)+vec2(time*0.008,time*0.005));
-        vec3 nrm=normalize(vec3((n-dx)/e*0.55, 0.55, (n-dy)/e*0.55));
-        vec3 lg=normalize(vec3(sunDir.x,0.45,sunDir.z));
-        float lit=clamp(dot(nrm,lg)*0.5+0.5,0.0,1.0);
-        lit=pow(lit,1.4);
-        vec3 cloudCol=mix(vec3(0.09,0.10,0.15),vec3(1.0,0.86,0.72),lit);
-        float rim=pow(max(dot(rd,sunDir),0.0),12.0)*shape;
-        cloudCol+=vec3(1.0,0.72,0.45)*rim*0.6;
-        float fog=1.0-exp(-t*0.010);
-        col=mix(col,cloudCol,shape*(1.0-fog*0.55));
-        col+=vec3(1.0,0.75,0.5)*rim*0.25;
-      }
-    }
+  // 雲海（地平線より下）
+  if(uv.y<hz+0.03){
+    float t=hz-uv.y;
+    vec2 q=vec2(uv.x/(t+0.06)*0.65, 1.0/(t+0.06)*0.35);
+    float n=fbm(q*1.6+vec2(time*0.015,0.0));
+    float n2=fbm(q*4.0-vec2(time*0.02,0.0));
+    float dens=smoothstep(0.42,0.78,n*0.75+n2*0.35);
+    vec3 cloud=mix(vec3(0.42,0.45,0.50),vec3(1.0,0.99,0.97),dens);
+    cloud*=mix(0.55,1.0,smoothstep(0.0,0.12,t));
+    // 高度が上がると雲は遠く、暗く
+    cloud=mix(cloud,vec3(0.05,0.07,0.10),smoothstep(0.15,0.55,alt)*0.75);
+    float vis=smoothstep(0.0,0.012,t);
+    sky=mix(sky,cloud,vis*(1.0-smoothstep(0.25,0.6,alt)*0.55));
   }
 
-  // 星
-  vec3 cell=floor(rd*120.0);
-  float hs=hash(cell.xy+cell.z*37.0);
-  float tw=0.55+0.45*sin(time*1.6+hs*24.0);
-  float st=step(0.9958,hs)*smoothstep(0.12,0.62,d);
-  col+=vec3(0.82,0.90,1.0)*st*tw*0.9;
+  // 星（高度が上がるほど）
+  vec2 sc=uv*vec2(300.0,300.0);
+  vec2 ci=floor(sc), cf=fract(sc)-0.5;
+  float hs=hash(ci);
+  float tw=0.6+0.4*sin(time*2.0+hs*30.0);
+  float sp=smoothstep(0.30,0.0,length(cf))*step(0.994,hs);
+  sky+=vec3(0.85,0.92,1.0)*sp*smoothstep(0.20,0.5,alt)*smoothstep(hz,hz+0.12,uv.y)*tw*0.9;
 
-  // 大気の減衰
-  col*=mix(1.0,0.92, smoothstep(0.6,1.0,d));
-  float vig=1.0-0.58*length(uv*vec2(0.82,1.05));
-  col*=vig;
-  float g=hash(gl_FragCoord.xy+fract(time)*83.0);
-  col+=(g-0.5)*0.030;
-  gl_FragColor=vec4(col,1.0);
+  // 露出・グレイン
+  sky=pow(max(sky,0.0),vec3(0.98));
+  float vig=1.0-0.42*length(uv*vec2(0.9,1.0));
+  sky*=vig;
+  float g=hash(gl_FragCoord.xy+fract(time)*71.0);
+  sky+=(g-0.5)*0.022;
+  gl_FragColor=vec4(sky,1.0);
 }
 `;
 

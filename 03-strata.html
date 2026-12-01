@@ -210,7 +210,7 @@ float vnoise(vec2 p){
 }
 float fbm(vec2 p){
   float s=0.0, a=0.55;
-  for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.03+vec2(5.2,1.3); a*=0.5; }
+  for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.04+vec2(4.1,2.7); a*=0.5; }
   return s;
 }
 void main(){
@@ -218,68 +218,69 @@ void main(){
   float d=clamp(uP,0.0,1.0);
   float time=uT;
 
-  float camY=1.2-d*6.0;
-  float pitch=0.02-0.05*d;
-  vec3 ro=vec3(uMouse.x*0.4, camY, 0.0);
-  vec3 rd=normalize(vec3(uv.x*0.95, uv.y, -1.4));
-  float cp=cos(pitch), sp=sin(pitch);
-  rd=vec3(rd.x, rd.y*cp-rd.z*sp, rd.y*sp+rd.z*cp);
+  // 坑道の壁（カメラ前方）
+  vec3 rd=normalize(vec3(uv.x*0.95, uv.y, -1.5));
+  float t=(-5.0)/min(rd.z,-0.001);
+  vec3 pos=vec3(uMouse.x*0.3,0.0,0.0)+rd*t;
+  float yw=pos.y - d*9.0;
 
-  vec3 col=vec3(0.03,0.022,0.017);
-  vec3 warm=vec3(1.0,0.45,0.16);
+  // 岩の模様と地層
+  vec2 q=vec2(pos.x*0.6, yw*0.5);
+  float base=fbm(q*0.9);
+  float strata=sin((yw+base*2.2)*0.95);
+  float k=pow(clamp(0.5+0.5*strata,0.0,1.0),1.2);
+  float grit=fbm(vec2(pos.x*2.4, yw*3.2));
 
-  // 奥の壁
-  float t=(-6.0-ro.z)/min(rd.z,-0.001);
-  if(t>0.0&&t<60.0){
-    vec3 pos=ro+rd*t;
-    float y=pos.y-d*(-4.0);           // 下降で地層が流れる
-    vec2 q=vec2(pos.x*0.55, y*0.5);
-    float base=fbm(q*0.7);
-    float yb=y+base*1.6;
+  // 深いほど茶→灰、冷たい色
+  vec3 warmRock=mix(vec3(0.34,0.24,0.17),vec3(0.16,0.16,0.18),smoothstep(0.1,0.75,d));
+  vec3 coolRock=vec3(0.20,0.22,0.25);
+  vec3 rock=mix(warmRock,coolRock,smoothstep(0.35,0.9,d));
+  rock*=mix(0.55,1.15,k);
+  rock*=0.55+grit*0.9;
 
-    // 地層の縞
-    float band=sin(yb*1.05+base*2.4);
-    float k=pow(clamp(0.5+0.5*band,0.0,1.0),1.3);
-    vec3 deepA=mix(vec3(0.10,0.065,0.05),vec3(0.055,0.055,0.065),smoothstep(0.15,0.85,d));
-    vec3 deepB=mix(vec3(0.46,0.25,0.13),vec3(0.22,0.19,0.16),smoothstep(0.15,0.85,d));
-    vec3 rock=mix(deepA,deepB,k);
-    float grain=fbm(vec2(pos.x*1.6, yb*2.4));
-    rock*=0.70+grain*0.85;
-    rock*=1.18;
+  // 凹凸の陰影
+  float e=0.02;
+  float n0=fbm(vec2(pos.x*2.0, yw*2.6));
+  float n1=fbm(vec2(pos.x*2.0, (yw+e)*2.6));
+  float relief=clamp(1.0-(n1-n0)*16.0,0.45,1.5);
 
-    // 凹凸の陰影
-    float e=0.015;
-    float n0=fbm(vec2(pos.x*1.4,yb*1.8));
-    float n1=fbm(vec2(pos.x*1.4,(yb+e)*1.8));
-    float shade=clamp(1.0-(n1-n0)*14.0,0.55,1.5);
-    rock*=shade;
+  // ヘッドライト（中央下を照らす）
+  vec2 lp=uv-vec2(0.0,-0.12);
+  float r=length(lp*vec2(1.0,1.30));
+  float R=0.62-0.20*d;
+  float spot=exp(-(r*r)/(R*R)*2.4);
+  float core=exp(-(r*r)/(R*R*0.18))*0.55;
+  float illum=spot+core;
 
-    // 下からの光
-    float glow=exp(-abs(uv.y+0.55)*3.5)*smoothstep(0.15,0.95,d);
-    rock+=warm*glow*0.42*(0.35+fbm(vec2(pos.x*0.6,yb*0.4)))*mix(0.5,1.4,smoothstep(0.2,0.9,d));
+  // 直接光＋環境光
+  vec3 col=rock*(0.015+illum*1.55*relief);
 
-    // フォグ
-    float fog=1.0-exp(-t*0.055);
-    rock=mix(rock,vec3(0.02,0.014,0.012),fog);
-    col=rock;
-  }
+  // 濡れた岩の照り返し
+  float wet=step(0.86,grit)*smoothstep(0.5,1.0,illum);
+  col+=vec3(0.55,0.62,0.68)*wet*0.35;
 
-  // 手前の粉塵
-  float motes=0.0;
+  // 奥の暗がり（フォグ）
+  float fog=1.0-exp(-t*0.06);
+  col=mix(col,vec3(0.004,0.004,0.006),fog*0.8);
+
+  // ライト内の粉塵
+  float dust=0.0;
   for(int i=0;i<2;i++){
     float fi=float(i);
-    vec2 g=(uv+vec2(uMouse.x*0.02, time*(0.004+fi*0.003)))*(90.0+fi*70.0);
+    vec2 g=(uv+vec2(uMouse.x*0.02,-time*(0.006+fi*0.004)))*(110.0+fi*80.0);
     vec2 cell=floor(g), fr=fract(g)-0.5;
-    float h=hash(cell+fi*23.0);
-    float sz=0.08+0.08*hash(cell+5.1);
-    motes+=smoothstep(sz,0.0,length(fr)*1.2)*step(0.94,h);
+    float h=hash(cell+fi*13.0);
+    float sz=0.07+0.07*hash(cell+6.1);
+    dust+=smoothstep(sz,0.0,length(fr)*1.2)*step(0.93,h);
   }
-  col+=vec3(1.0,0.75,0.5)*motes*0.16;
+  col+=vec3(0.95,0.88,0.75)*dust*illum*0.55;
 
-  float vig=1.0-0.70*length(uv*vec2(0.8,1.05));
+  // 露出
+  col=pow(max(col,0.0),vec3(1.02));
+  float vig=1.0-0.55*length(uv*vec2(0.85,1.02));
   col*=vig;
-  float g=hash(gl_FragCoord.xy+fract(time)*71.0);
-  col+=(g-0.5)*0.035;
+  float g=hash(gl_FragCoord.xy+fract(time)*61.0);
+  col+=(g-0.5)*0.030;
   gl_FragColor=vec4(col,1.0);
 }
 `;
