@@ -464,7 +464,7 @@ void main(){
   resize();
   target=progress(); cur=target;
   var reel=document.getElementById("reel"), flash=document.getElementById("flash"), tint=document.getElementById("tint");
-  var REEL_CLIPS=[["media/dive.webm", 0.0, 0.5], ["media/octopus.webm", 0.5, 1.01]];
+  var REEL_CLIPS=[["media/dive.webm", 0.0, 1.01]];
   var reelIdx=-1, reelReady=false, reelFailed=false;
   reel.addEventListener("loadedmetadata",function(){ reelReady=true; });
   reel.addEventListener("error",function(){ reelFailed=true; reel.style.display="none"; });
@@ -485,7 +485,11 @@ void main(){
     t=Math.min(reel.duration-0.06,Math.max(0.05,t));
     if(Math.abs(reel.currentTime-t)>0.045){ try{ reel.currentTime=t; }catch(e){} }
     reel.classList.add("on");
-    if(tint) tint.style.opacity=(0.12+0.40*p).toFixed(2);
+    if(tint) tint.style.opacity=(0.08+0.52*p).toFixed(2);
+    var z=1.10+0.55*p;
+    var ty=(-2+14*p);
+    reel.style.transform="scale("+z.toFixed(3)+") translateY("+ty.toFixed(2)+"%)";
+    reel.style.filter="brightness("+(1.02-0.55*p).toFixed(3)+") saturate("+(1.0-0.55*p).toFixed(3)+") contrast("+(1.0+0.15*p).toFixed(3)+")";
   }
   var fx = window.ImmersiveFX ? ImmersiveFX("deep") : null;
   requestAnimationFrame(frame);
