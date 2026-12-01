@@ -150,7 +150,7 @@
   <p>高度0kmから100kmまでスクロールで上昇する、架空の航空宇宙スタジオサイト。対流圏・成層圏・中間圏・熱圏を通過し、高度に応じて空の色が変わります。</p>
 </div>
 
-<script src="fx.js"></script>
+<script src="fx.js?v=3"></script>
 <script>
 (function(){
   "use strict";
@@ -164,7 +164,7 @@
     {m:85, jp:"熱圏",   en:"THERMOSPHERE"}
   ];
   var CAPS = [
-    {from:0.02,to:0.12, title:"雲の上に、<br>出る。", body:"12km。天気はもう、下の話だ。"},
+    {from:0.07,to:0.12, title:"雲の上に、<br>出る。", body:"12km。天気はもう、下の話だ。"},
     {from:0.12,to:0.5, title:"空が、<br>黒くなる。", body:"50km。青は薄まり、星が戻ってくる。"},
     {from:0.5,to:1.01, title:"ここから先は、<br>宇宙と呼ぶ。", body:"100km。カルマン線。空と宇宙の境界。"}
   ];
@@ -331,7 +331,7 @@ void main(){
     mark.style.top=(p*100)+"%";
     barPct.textContent=String(m).padStart(3,"0");
     barFill.style.width=(p*100)+"%";
-    hero.classList.toggle("gone",p>0.04);
+    hero.classList.toggle("gone",p>0.025);
 
     var idx=-1;
     for(var j=0;j<CAPS.length;j++){ if(p>=CAPS[j].from&&p<CAPS[j].to) idx=j; }

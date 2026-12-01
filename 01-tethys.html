@@ -164,7 +164,7 @@
   <p>0mから4,800mまでスクロールで潜る、架空の深海スタジオサイト。有光層・弱光層・無光層・深海層を通過し、水深に応じて光と色が変わります。</p>
 </div>
 
-<script src="fx.js"></script>
+<script src="fx.js?v=3"></script>
 <script>
 (function(){
   "use strict";
@@ -179,7 +179,7 @@
     {at:4000, m:4000, jp:"深海層", en:"ABYSS"}
   ];
   var CAPS = [
-    {from:0.03,to:0.21, title:"光が届くのは、<br>ここまで。", body:"200m。海はまだ青い。けれど、赤はもう届かない。"},
+    {from:0.05,to:0.21, title:"光が届くのは、<br>ここまで。", body:"200m。海はまだ青い。けれど、赤はもう届かない。"},
     {from:0.21,to:0.78, title:"音も、<br>ゆっくりになる。", body:"1,000m。太陽の記憶がない世界で、記録だけが残る。"},
     {from:0.78,to:1.01, title:"まだ、<br>誰も見ていない。", body:"4,000m。ここから先は、地図ではなく時間になる。"}
   ];
@@ -361,7 +361,7 @@ void main(){
     mark.style.top=(p*100)+"%";
     barPct.textContent=m.toLocaleString();
     barFill.style.width=(p*100)+"%";
-    hero.classList.toggle("gone",p>0.04);
+    hero.classList.toggle("gone",p>0.025);
 
     var idx=-1;
     for(var j=0;j<CAPS.length;j++){ if(p>=CAPS[j].from&&p<CAPS[j].to) idx=j; }
