@@ -95,10 +95,10 @@
       g.globalAlpha = it.alpha;
       g.strokeStyle = "#231a16";
       g.lineWidth = Math.max(1, it.s * 0.22);
+      var wy = -it.s * 0.75 * f;
       g.beginPath();
-      g.moveTo(-it.s, -it.s * 0.5 * f);
-      g.quadraticCurveTo(-it.s * 0.45, it.s * 0.22, 0, 0);
-      g.quadraticCurveTo(it.s * 0.45, it.s * 0.22, it.s, -it.s * 0.5 * f);
+      g.moveTo(0, 0); g.lineTo(-it.s, wy);
+      g.moveTo(0, 0); g.lineTo(it.s, wy);
       g.stroke();
       g.restore();
     }
@@ -191,8 +191,8 @@
         }
       } else if (theme === "sky") {
         var b = zoneOf(d, 4);
-        if (d < 0.06 && Math.random() < 0.7) {
-          var nn = 1 + Math.floor(Math.random() * 3);
+        if (d < 0.035 && Math.random() < 0.45) {
+          var nn = 1 + Math.floor(Math.random() * 2);
           var dd = Math.random() < 0.5 ? -1 : 1;
           for (var j = 0; j < nn; j++) {
             items.push({ k: "bird", x: dd > 0 ? -30 : W + 30, y: rnd(H * 0.55, H * 0.85), s: rnd(7, 14) * (H / 800), dir: dd, vx: dd * rnd(18, 40) * (H / 800), wob: rnd(0, 6.28), alpha: 0.55 });
