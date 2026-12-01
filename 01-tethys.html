@@ -468,6 +468,7 @@ void main(){
   var reelIdx=-1, reelReady=false, reelFailed=false;
   reel.addEventListener("loadedmetadata",function(){ reelReady=true; });
   reel.addEventListener("error",function(){ reelFailed=true; reel.style.display="none"; });
+  reel.src=REEL_CLIPS[0][0]; reel.load();
   function reelFrame(p){
     if(reelFailed) return;
     if(p<REEL_CLIPS[0][1]){ reel.classList.remove("on"); return; }
@@ -475,8 +476,8 @@ void main(){
     for(var i=0;i<REEL_CLIPS.length;i++){ if(p>=REEL_CLIPS[i][1]&&p<REEL_CLIPS[i][2]){ idx=i; break; } }
     var c=REEL_CLIPS[idx];
     if(idx!==reelIdx){
-      reelIdx=idx; reelReady=false;
-      reel.src=c[0]; reel.load();
+      reelIdx=idx;
+      if(reel.src.indexOf(c[0])<0){ reelReady=false; reel.src=c[0]; reel.load(); }
       if(flash){ flash.style.opacity="0.85"; setTimeout(function(){ flash.style.opacity="0"; },140); }
     }
     if(!reelReady||!reel.duration) return;
