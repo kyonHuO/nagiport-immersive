@@ -86,20 +86,20 @@
     }
 
     /* ---------------- 空 ---------------- */
-    function bird(it, t) {
-      var y = it.y + Math.sin(t * 0.7 + it.wob) * 12;
-      var f = Math.sin(t * 7 + it.wob) * 0.5 + 0.5;
+    function balloon(it, t) {
+      var y = it.y + Math.sin(t * 0.6 + it.wob) * 5;
       g.save();
       g.translate(it.x, y);
-      g.scale(it.dir, 1);
       g.globalAlpha = it.alpha;
-      g.strokeStyle = "#231a16";
-      g.lineWidth = Math.max(1, it.s * 0.22);
-      var wy = -it.s * 0.75 * f;
+      g.fillStyle = "#2a1d16";
+      g.strokeStyle = "rgba(42,29,22,.9)";
+      g.lineWidth = 1;
+      g.beginPath(); g.ellipse(0, -it.s * 1.3, it.s, it.s * 1.15, 0, 0, 6.2832); g.fill();
       g.beginPath();
-      g.moveTo(0, 0); g.lineTo(-it.s, wy);
-      g.moveTo(0, 0); g.lineTo(it.s, wy);
+      g.moveTo(-it.s * 0.45, -it.s * 0.25); g.lineTo(-it.s * 0.22, it.s * 0.35);
+      g.moveTo(it.s * 0.45, -it.s * 0.25); g.lineTo(it.s * 0.22, it.s * 0.35);
       g.stroke();
+      g.fillRect(-it.s * 0.26, it.s * 0.35, it.s * 0.52, it.s * 0.34);
       g.restore();
     }
 
@@ -191,12 +191,9 @@
         }
       } else if (theme === "sky") {
         var b = zoneOf(d, 4);
-        if (d < 0.035 && Math.random() < 0.45) {
-          var nn = 1 + Math.floor(Math.random() * 2);
+        if (d < 0.05 && items.filter(function (o) { return o.k === "balloon"; }).length === 0 && Math.random() < 0.5) {
           var dd = Math.random() < 0.5 ? -1 : 1;
-          for (var j = 0; j < nn; j++) {
-            items.push({ k: "bird", x: dd > 0 ? -30 : W + 30, y: rnd(H * 0.55, H * 0.85), s: rnd(7, 14) * (H / 800), dir: dd, vx: dd * rnd(18, 40) * (H / 800), wob: rnd(0, 6.28), alpha: 0.55 });
-          }
+          items.push({ k: "balloon", x: dd > 0 ? -40 : W + 40, y: rnd(H * 0.6, H * 0.8), s: rnd(9, 16) * (H / 800), dir: dd, vx: dd * rnd(8, 16) * (H / 800), wob: rnd(0, 6.28), alpha: 0.5 });
         }
         if (b >= 1 && Math.random() < 0.18) {
           items.push({ k: "wisp", x: W + 120, y: rnd(H * 0.45, H * 0.8), s: rnd(18, 46) * (H / 800), vx: -rnd(26, 60), wob: rnd(0, 6.28), alpha: 0.18 });
@@ -264,7 +261,7 @@
           else if (it.k === "jelly") jelly(it, t);
           else bubble(it, t);
         } else if (theme === "sky") {
-          if (it.k === "bird") bird(it, t);
+          if (it.k === "balloon") balloon(it, t);
           else if (it.k === "wisp") wisp(it, t);
           else star(it, t);
         } else {
