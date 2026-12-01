@@ -150,6 +150,7 @@
   <p>高度0kmから100kmまでスクロールで上昇する、架空の航空宇宙スタジオサイト。対流圏・成層圏・中間圏・熱圏を通過し、高度に応じて空の色が変わります。</p>
 </div>
 
+<script src="fx.js"></script>
 <script>
 (function(){
   "use strict";
@@ -354,6 +355,7 @@ void main(){
     cur += (p-cur)*(reduce?1:0.09);
     if(Math.abs(p-cur)<0.0004) cur=p;
     paint(cur);
+    if(fx) fx.frame(cur, now/1000);
     if(gl){
       resize();
       gl.uniform2f(uni.res,canvas.width,canvas.height);
@@ -406,6 +408,7 @@ void main(){
 
   if(!initGL()){ canvas.style.display="none"; }
   resize(); target=progress(); cur=target;
+  var fx = window.ImmersiveFX ? ImmersiveFX("sky") : null;
   requestAnimationFrame(frame);
 })();
 </script>

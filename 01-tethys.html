@@ -164,6 +164,7 @@
   <p>0mから4,800mまでスクロールで潜る、架空の深海スタジオサイト。有光層・弱光層・無光層・深海層を通過し、水深に応じて光と色が変わります。</p>
 </div>
 
+<script src="fx.js"></script>
 <script>
 (function(){
   "use strict";
@@ -263,6 +264,7 @@ void main(){
       caus+=fine*0.55;
       float ripple=fbm(q*4.0+vec2(time*0.02));
       vec3 sand=vec3(0.050,0.085,0.088)*(0.7+ripple*0.55);
+      caus*=1.0-smoothstep(0.04,0.26,d);
       vec3 floorCol=sand+caus*lightCol*1.55;
       float fog=1.0-exp(-t*0.125);
       floorCol=mix(floorCol, deep*2.6, fog);
@@ -383,6 +385,7 @@ void main(){
     cur += (p-cur)*(reduce?1:0.09);
     if(Math.abs(p-cur)<0.0004) cur=p;
     paint(cur);
+    if(fx) fx.frame(cur, now/1000);
     if(gl){
       resize();
       gl.uniform2f(uni.res,canvas.width,canvas.height);
@@ -444,6 +447,7 @@ void main(){
   if(!hasGL){ canvas.style.display="none"; }
   resize();
   target=progress(); cur=target;
+  var fx = window.ImmersiveFX ? ImmersiveFX("deep") : null;
   requestAnimationFrame(frame);
 })();
 </script>

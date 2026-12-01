@@ -150,6 +150,7 @@
   <p>0mから2,000mまでスクロールで降りる、架空の地下建築スタジオサイト。表土・砂岩・花崗岩・基盤を通過し、深さに応じて地層と光が変わります。</p>
 </div>
 
+<script src="fx.js"></script>
 <script>
 (function(){
   "use strict";
@@ -356,6 +357,7 @@ void main(){
     cur += (p-cur)*(reduce?1:0.09);
     if(Math.abs(p-cur)<0.0004) cur=p;
     paint(cur);
+    if(fx) fx.frame(cur, now/1000);
     if(gl){
       resize();
       gl.uniform2f(uni.res,canvas.width,canvas.height);
@@ -408,6 +410,7 @@ void main(){
 
   if(!initGL()){ canvas.style.display="none"; }
   resize(); target=progress(); cur=target;
+  var fx = window.ImmersiveFX ? ImmersiveFX("strata") : null;
   requestAnimationFrame(frame);
 })();
 </script>
